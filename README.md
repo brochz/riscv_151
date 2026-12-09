@@ -2,7 +2,7 @@
 
 A **3-stage pipelined RV32I CPU** written in Verilog, integrated with a DMA engine and a CNN (LeNet) accelerator over **AXI**, and run on an **EGO1 board (Xilinx Artix-7)** with off-chip SRAM.
 
-The project follows the [UC Berkeley EECS151/251A](https://inst.eecs.berkeley.edu/~eecs151/) FPGA project ([spec, Spring 2021](doc/%E8%AE%BE%E8%AE%A1%E8%A6%81%E6%B1%82.pdf)). The course targets a PYNQ-Z1 board with DDR. I ported the full system to the cheaper EGO1 board and replaced the DDR with the board's 512K × 16 asynchronous SRAM, which meant writing my own AXI-to-SRAM bridge.
+The project follows the [UC Berkeley EECS151/251A](https://inst.eecs.berkeley.edu/~eecs151/) FPGA project ([spec, Spring 2021](doc/%E8%AE%BE%E8%AE%A1%E8%A6%81%E6%B1%82.pdf)). The system runs on the low-cost EGO1 board instead of the course's PYNQ-Z1, with the board's 512K × 16 asynchronous SRAM replacing DDR through a custom AXI-to-SRAM bridge.
 
 ## Highlights
 
@@ -17,13 +17,13 @@ The project follows the [UC Berkeley EECS151/251A](https://inst.eecs.berkeley.ed
 
 ![System block diagram](doc/img/system.drawio.svg)
 
-| Block | Source | Description |
+| Block | RTL | Description |
 |---|---|---|
-| RV32I core + MMIO | **mine** | `hw/rtl/riscv_core/Riscv151.v`: pipeline, hazard logic, memory/IO decode, counters |
-| AXI2SRAM + SRAM IF | **mine** | `hw/rtl/accelerator/axi2sram.v`, `hw/rtl/io_circuits/sram_issi_if.v` |
-| Top-level integration | **mine** | `hw/rtl/top_axi.v`: CPU + DMA + xcel + arbiter + SRAM, MMCM clocking, EGO1 port |
-| DMA, xcel, arbiter | course | `hw/rtl/accelerator/{dma_controller,xcel_naive*,arbiter}.v` |
-| Memory primitives, UART | course / labs | `hw/rtl/EECS151.v`, `hw/rtl/io_circuits/` |
+| RV32I core + MMIO | `hw/rtl/riscv_core/Riscv151.v` | Pipeline, hazard logic, memory/IO decode, counters |
+| AXI2SRAM + SRAM IF | `hw/rtl/accelerator/axi2sram.v`, `hw/rtl/io_circuits/sram_issi_if.v` | AXI slave to 16-bit async SRAM |
+| Top level | `hw/rtl/top_axi.v` | CPU + DMA + accelerator + arbiter + SRAM, MMCM clocking |
+| DMA, accelerator, arbiter | `hw/rtl/accelerator/{dma_controller,xcel_naive*,arbiter}.v` | Data movement and conv3D compute over AXI |
+| Memory primitives, UART | `hw/rtl/EECS151.v`, `hw/rtl/io_circuits/` | BRAM/LUTRAM models, UART RX/TX |
 
 ## CPU microarchitecture
 
@@ -69,7 +69,7 @@ sw/
   lenet/ lenet_weight/       LeNet inference + weight loader
   riscv-isa-tests/  ISA test environment
 scripts/            hex_to_serial, sram_download (UART program/data loaders)
-doc/                design notes, diagrams, course spec
+doc/                design notes, diagrams, project spec
 ```
 
 ## Getting started
@@ -96,6 +96,6 @@ For the full ISA suite (`tb=isa_testbench`), first clone [riscv-tests](https://g
 
 For LeNet, load the weights and images into SRAM with `sw/lenet_weight/ser_to_sram.py` first. Then build and send `sw/lenet` with `make xcel=HW run` to use the accelerator (the default, `xcel=SW`, runs every layer on the CPU), and start it with `jal 30000000`.
 
-## Acknowledgements
+## References
 
-The project specification, the accelerator, DMA and arbiter RTL, the BIOS and the test infrastructure come from UC Berkeley EECS151/251A. The CPU, the AXI2SRAM bridge, the SRAM interface, the system integration and the EGO1 port are my own work.
+- UC Berkeley EECS151/251A FPGA project specification, Spring 2021 ([`doc/设计要求.pdf`](doc/%E8%AE%BE%E8%AE%A1%E8%A6%81%E6%B1%82.pdf))
